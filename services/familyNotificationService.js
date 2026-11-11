@@ -18,6 +18,7 @@ async function notifyFamily({ familyKey, actorId, recipientId, title, body, type
         token: fcmtoken,
         notification: { title, body: (body || '').slice(0, 200) },
         data: { screen: 'social', section: type === 'family_message' ? 'chat' : 'posts', type, itemId: String(itemId) },
+        android: { priority: 'high', notification: { channelId: 'family_updates', sound: 'default' } },
       });
     } catch (error) {
       failed += 1;

@@ -81,12 +81,10 @@ const createFamilyPost = async (req, res) => {
     //accessing data through form
 
     //give me form style accessing data
-  console.log(req.body)
     const { text, familyKey, frametype, frameType } = req.body;
     const selectedFrameType = frameType || frametype;
     const files = req.files; // multer.memoryStorage => files are in req.files (array)
 
-    console.log('New Family Post:', { text, files: files && files.length, familyKey, frameType: selectedFrameType });
 
     if ((!text?.trim() && (!files || files.length === 0)) || !familyKey || !selectedFrameType) {
       return res.status(400).json({ error: 'Add a caption or photo, familyKey and frameType' });
@@ -97,7 +95,6 @@ const createFamilyPost = async (req, res) => {
     }
 
     const uploadedMedia = files?.length ? await upload_tocloudinary(files) : [];
-    console.log('Uploaded Media URLs:', uploadedMedia);
 
     const post = new FamilyPost({
       text,
@@ -108,10 +105,11 @@ const createFamilyPost = async (req, res) => {
     });
 
     await post.save();
-    await post.populate('userId', 'name email avatar');
+    try { await post.populate('userId', 'name email avatar'); }
+    catch (error) { console.warn('Post saved, but profile details could not be loaded:', error.message); }
 
     notifyFamily({ familyKey, actorId: req.userId,
-      title: `${post.userId?.name || 'Family'} shared a post`,
+      title: `${req.user?.name || 'Family'} shared a post`,
       body: text || 'Shared a new family post', type: 'family_post', itemId: post._id,
     }).catch(() => console.warn('Family post notification could not be delivered'));
 
